@@ -32,16 +32,63 @@ get_ram()
 
     for (( i=1; i<=$percentage; i++ )); do
         cnt=$i
-        printf : 
-        if ((cnt % 10 == 0)); then
+        printf "\e[31m:\e[0m" 
+        if ((cnt % 50  == 0)); then
+            printf "\n"
+        fi
+    done
+
+    for (( i=$((percentage+1)); i<=$((100)); i++ )); do
+        cnt=$i
+        printf "\e[32m:\e[0m" 
+        if ((cnt % 50  == 0)); then
             printf "\n"
         fi
     done
 
     printf "\n"
 }
+get_cpu()
+{
+    s=$(head -1 /proc/stat)
+    n=8
+    total=0
+    idle=0
+    read -ra val <<< "$s"
+    for(( i=1; i<=$n; ++i )); do
+        total=$(( $total + ${val[i]} ))
+        if (( i == 4 || i == 5)); then
+           idle=$(( $idle + ${val[i]} ))
+        fi
+    done
+
+    sleep 1 
+    
+    s_next=$(head -1 /proc/stat)
+    total_next=0
+    idle_next=0
+    read -ra val_next <<< "$s_next"
+    for(( i=1; i<=$n; ++i )); do
+        total_next=$(( $total_next + ${val_next[i]} ))
+        if (( i == 4 || i == 5)); then
+           idle_next=$(( $idle_next + ${val_next[i]} ))
+        fi
+    done
+
+    delta_total=$(( $total_next - $total ))
+    delta_idle=$(( $idle_next - $idle ))
+    
+    res=$((100 * ($delta_total - $delta_idle) / $delta_total))
+    echo -n -e "\e[1mCPU Usage\e[0m : "
+    if (( res == 0 )); then
+       echo "1%" 
+    else
+        echo "$res%"
+    fi
+}
 
 get_usr
 get_ram
+get_cpu
 
 
