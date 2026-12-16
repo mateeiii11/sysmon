@@ -23,12 +23,17 @@ get_ram()
 
     total=$(grep "MemTotal" /proc/meminfo | awk '{print $2}')
     available=$(grep "MemAvailable" /proc/meminfo | awk '{print $2}')
+    
 
     used=$((total-available))
     percentage=$(( used * 100 / total ))
 
-    echo -n -e "\e[1mRAM\e[0m:"
-    printf " %s%s \n" "$percentage" "%"
+    echo -n -e "\e[1mRAM\e[0m: "
+    printf "%s.%s GiB / %s.%s GiB " "$(( used / 1048576 ))" "$(( (used/1048576) % 10 ))" "$(( total / 1048576 ))" "$(( (total / 1048576) % 10 ))"
+    #printf "%s" "$(((total/100000) % 10))"
+    echo -e "(\e[1m"$percentage"%\e[0m)"
+
+    
 
     for (( i=1; i<=$percentage; i++ )); do
         cnt=$i
@@ -46,9 +51,21 @@ get_ram()
         fi
     done
 
+    for (( i=1; i<=$((50)); i++ )); do
+        printf -
+    done
+
     printf "\n"
+
 }
-get_cpu()
+
+get_temp()
+{
+    s=$(cat /sys/class/thermal/thermal_zone*/temp)
+    echo -e "\e[1mTemp\e[0m: "$(($s / 1000))°C
+}
+
+get_cpu_usage()
 {
     s=$(head -1 /proc/stat)
     n=8
@@ -79,7 +96,7 @@ get_cpu()
     delta_idle=$(( $idle_next - $idle ))
     
     res=$((100 * ($delta_total - $delta_idle) / $delta_total))
-    echo -n -e "\e[1mCPU Usage\e[0m : "
+    echo -n -e "\e[1mCPU Usage\e[0m: "
     if (( res == 0 )); then
        echo "1%" 
     else
@@ -89,6 +106,6 @@ get_cpu()
 
 get_usr
 get_ram
-get_cpu
-
+get_cpu_usage
+get_temp
 
