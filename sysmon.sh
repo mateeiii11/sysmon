@@ -29,7 +29,7 @@ get_ram()
     percentage=$(( used * 100 / total ))
 
     echo -n -e "\e[1mRAM\e[0m: "
-    printf "%s.%s GiB / %s.%s GiB " "$(( used / 1048576 ))" "$(( (used/1048576) % 10 ))" "$(( total / 1048576 ))" "$(( (total / 1048576) % 10 ))"
+    printf "%s.%s GiB / %s.%s GiB " "$(( used/ 1048576 ))" "$(( (used * 10 / 1048576) % 10 ))" "$(( total / 1048576 ))" "$(( (total * 10/ 1048576) % 10 ))"
     #printf "%s" "$(((total/100000) % 10))"
     echo -e "(\e[1m"$percentage"%\e[0m)"
 
@@ -59,10 +59,26 @@ get_ram()
 
 }
 
-get_temp()
+get_temp_cpu()
 {
-    s=$(cat /sys/class/thermal/thermal_zone*/temp)
-    echo -e "\e[1mTemp\e[0m: "$(($s / 1000))°C
+    for dir in /sys/class/hwmon/hwmon*; do
+        s=$(cat $dir/name)
+        if [[ "$s" == "k10temp" || "$s" == "coretemp" ]]; then
+            temp=$(cat $dir/temp1_input)
+            echo -e "\e[1mCPU Temp\e[0m: "$(($temp / 1000))°C
+        fi
+    done
+}
+
+get_temp_gpu()
+{
+    for dir in /sys/class/hwmon/hwmon*; do
+        s=$(cat $dir/name)
+        if [[ "$s" == "amdgpu" ]]; then
+            temp=$(cat $dir/temp1_input)
+            echo -e "\e[1mGPU Temp\e[0m: "$(($temp / 1000))°C
+        fi
+    done
 }
 
 get_cpu_usage()
@@ -97,15 +113,12 @@ get_cpu_usage()
     
     res=$((100 * ($delta_total - $delta_idle) / $delta_total))
     echo -n -e "\e[1mCPU Usage\e[0m: "
-    if (( res == 0 )); then
-       echo "1%" 
-    else
-        echo "$res%"
-    fi
+    echo "$res%"
 }
 
 get_usr
 get_ram
 get_cpu_usage
-get_temp
+get_temp_cpu
+get_temp_gpu
 
