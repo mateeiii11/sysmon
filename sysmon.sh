@@ -116,9 +116,28 @@ get_cpu_usage()
     echo "$res%"
 }
 
+get_uptime()
+{
+    read -r up _ < /proc/uptime     
+    up=${up%.*}                   
+
+    zile=$(( up / 86400))
+    ore=$(( up % 86400 / 3600  ))
+    min=$(( up % 86400 / 60  ))
+
+    echo -e "\e[1mUptime\e[0m: ${zile}d ${ore}h ${min}m"
+}
+
+get_disk()
+{
+    pct=$(df --output=pcent / | tail -1 | tr -dc '0-9')
+    echo -e "\e[1mDisk\e[0m: ${pct}%"
+}
+
 get_usr
 get_ram
 get_cpu_usage
 get_temp_cpu
 get_temp_gpu
-
+get_uptime
+get_disk
